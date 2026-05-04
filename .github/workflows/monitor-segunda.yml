@@ -1,0 +1,67 @@
+name: Monitor ADS Concorrentes - Segunda-feira
+
+on:
+  # Toda segunda-feira às 09:00 horário de Brasília (UTC-3 → 12:00 UTC)
+  schedule:
+    - cron: "0 12 * * 1"
+
+  # Permite disparar manualmente pelo GitHub (Actions > Run workflow)
+  workflow_dispatch:
+
+jobs:
+  gerar-relatorio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Instalar dependências
+        run: pip install requests python-dotenv
+
+      - name: Gerar relatório (sem envio WhatsApp)
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+        run: |
+          python - <<'EOF'
+          import os
+          from monitor_ads import gerar_relatorio, salvar_relatorio
+          relatorio, resumo = gerar_relatorio()
+          salvar_relatorio(relatorio, "relatorio.txt")
+          print(relatorio)
+          EOF
+
+      - name: Fazer upload do relatório como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-ads-${{ github.run_id }}
+          path: relatorio.txt
+          retention-days: 30
+
+      # ─── Envio via CallMeBot (opcional) ──────────────────────────────────
+      # Para ativar: configure os secrets META_ACCESS_TOKEN, WHATSAPP_NUMERO
+      # e CALLMEBOT_APIKEY no GitHub (Settings > Secrets > Actions).
+      # Depois descomente o bloco abaixo.
+      #
+      # - name: Enviar resumo pelo WhatsApp (CallMeBot)
+      #   env:
+      #     META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+      #     WHATSAPP_NUMERO: ${{ secrets.WHATSAPP_NUMERO }}
+      #     CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+      #     WHATSAPP_METODO: callmebot
+      #   run: |
+      #     pip install requests python-dotenv
+      #     python - <<'EOF'
+      #     from monitor_ads import gerar_relatorio, salvar_relatorio
+      #     from enviar_whatsapp import enviar_relatorio
+      #     relatorio, resumo = gerar_relatorio()
+      #     salvar_relatorio(relatorio, "relatorio.txt")
+      #     enviar_relatorio(resumo)
+      #     EOF

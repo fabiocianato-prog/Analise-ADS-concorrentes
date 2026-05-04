@@ -1,0 +1,7 @@
+.env
+relatorio.txt
+cron.log
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
