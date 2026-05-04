@@ -1,3 +1,6 @@
 requests>=2.31.0
 python-dotenv>=1.0.0
-pywhatkit>=5.4
+
+# pywhatkit é opcional — necessário apenas se WHATSAPP_METODO=pywhatkit
+# Requer ambiente desktop com X11 (Windows/macOS/Linux com GUI)
+# Instale manualmente: pip install pywhatkit
